@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>3D Product Viewer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%236c9bff' d='M32 4l24 14-24 14L8 18z'/%3E%3Cpath fill='%232f6bff' d='M8 18l24 14v28L8 46z'/%3E%3Cpath fill='%231f46c4' d='M56 18v28L32 60V32z'/%3E%3C/svg%3E">
+<style>
+:root{--fg:#1d1f24;--mut:#7a808c;--line:#e6e8ec;--acc:#2f6bff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font:14px/1.4 system-ui,Arial,sans-serif;color:var(--fg);background:#fff}
+#app{display:flex;height:100%;background:#fff}
+#stage{position:relative;flex:1;min-width:0;overflow:hidden;touch-action:none}
+#bg,#gl{position:absolute;inset:0}
+#bg{transition:background .5s}
+#gl canvas{display:block;touch-action:none}
+#bar{position:absolute;top:64px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:5px;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.14);z-index:5;max-width:calc(100% - 16px);overflow-x:auto}
+.btn{border:0;background:transparent;color:var(--fg);padding:8px 10px;border-radius:10px;cursor:pointer;font:inherit;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background .2s,color .2s}
+.btn:hover{background:#eef1f6}
+.btn[aria-pressed=true]{background:var(--acc);color:#fff}
+.btn i{font-style:normal;font-size:16px}
+#gear{display:none}
+#panel{width:310px;flex:none;border-left:1px solid var(--line);overflow-y:auto;padding:16px;background:#fafbfc;transition:transform .3s}
+h3{margin:20px 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+h3:first-child{margin-top:0}
+.row{margin:9px 0}
+.row label{display:flex;justify-content:space-between;font-size:13px}
+.row output{color:var(--mut);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);margin:4px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;color:var(--fg);transition:all .2s}
+.chip.on{border-color:var(--acc);color:var(--acc);background:#f0f4ff}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0;transition:box-shadow .2s}
+.sw.on{box-shadow:0 0 0 2px var(--acc)}
+#bgc{width:32px;height:32px;border:0;padding:0;background:none;cursor:pointer}
+.hint{font-size:12px;color:var(--mut);margin-top:16px}
+#reset{width:100%;margin-top:14px;padding:10px;font-weight:600}
+#loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(245,246,248,.94);z-index:9;text-align:center;transition:opacity .4s;padding:20px}
+#loading.hide{opacity:0;pointer-events:none}
+.spinner{width:46px;height:46px;margin-bottom:14px;border:4px solid #ddd;border-top-color:var(--acc);border-radius:50%;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#ls{font-size:13px;color:#888;margin-top:6px}
+#toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(20,22,28,.92);color:#fff;padding:8px 14px;border-radius:10px;z-index:8;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90%;text-align:center;font-size:13px}
+#toast.on{opacity:1}
+/* ===== ЭМБЛЕМА САЙТА: чистый HTML + CSS 3D (без библиотек). Цвета граней — в .f1 … .f6 ===== */
+.brand{position:absolute;top:12px;left:14px;z-index:6;display:flex;align-items:center;gap:12px;padding:6px 14px 6px 10px;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.14);user-select:none}
+.brand-name{font-weight:700;letter-spacing:.14em;font-size:14px;white-space:nowrap}
+.brand-name b{color:var(--acc)}
+.emblem{--s:30px;width:var(--s);height:var(--s);flex:none}
+.emblem.big{--s:60px;margin-bottom:24px}
+.scene3d{position:relative;width:100%;height:100%;perspective:calc(var(--s)*8)}
+.scene3d::after{content:"";position:absolute;left:8%;right:8%;bottom:-42%;height:18%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.3),transparent 70%)}
+.cube3d{--h:calc(var(--s)/2);position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(35deg);animation:cr 10s linear infinite}
+.cube3d.in{--h:calc(var(--s)/4);inset:25%;animation-direction:reverse}
+.cube3d i{position:absolute;inset:0;border:1.5px solid rgba(255,255,255,.6);border-radius:3px}
+.cube3d .f1{transform:translateZ(var(--h));background:linear-gradient(135deg,#6c9bff,#2f6bff)}
+.cube3d .f2{transform:rotateY(90deg) translateZ(var(--h));background:linear-gradient(135deg,#2f6bff,#1f46c4)}
+.cube3d .f3{transform:rotateY(180deg) translateZ(var(--h));background:linear-gradient(135deg,#1f46c4,#162f8c)}
+.cube3d .f4{transform:rotateY(-90deg) translateZ(var(--h));background:linear-gradient(135deg,#2f6bff,#1f46c4)}
+.cube3d .f5{transform:rotateX(90deg) translateZ(var(--h));background:linear-gradient(135deg,#b4cbff,#6c9bff)}
+.cube3d .f6{transform:rotateX(-90deg) translateZ(var(--h));background:#10205f}
+.cube3d.in i{background:rgba(255,255,255,.85);border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}
+@keyframes cr{to{transform:rotateX(-24deg) rotateY(395deg)}}
+@media(max-width:480px){.brand-name{display:none}.brand{padding:6px 8px}}
+@media(max-width:760px){
+  .brand .emblem{--s:26px}
+  .btn span{display:none}
+  #gear{display:flex}
+  #panel{position:fixed;left:0;right:0;bottom:0;width:auto;height:55vh;border:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;transform:translateY(100%);z-index:20;box-shadow:0 -6px 24px rgba(0,0,0,.15)}
+  #panel.open{transform:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.cube3d{animation:none!important}.spinner{animation-duration:2.5s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="bg"></div><div id="gl"></div>
+    <!-- ЭМБЛЕМА САЙТА: название замените в тексте ниже (и такое же в #loading) -->
+    <div class="brand"><div class="emblem"></div><div class="brand-name"><b>3D</b> SHOP</div></div>
+    <div id="bar">
+      <button class="btn" id="bRot" aria-pressed="false" title="Auto Rotate"><i>⟳</i><span>Auto Rotate</span></button>
+      <button class="btn" id="bMove" aria-pressed="false" title="Перетаскивать модели"><i>✥</i><span>Move</span></button>
+      <button class="btn" id="bAdd" title="Добавить модель (.glb / .gltf / .js)"><i>＋</i><span>Add</span></button>
+      <button class="btn" id="bOrder" title="Переставить модели"><i>⇄</i><span>Reorder</span></button>
+      <button class="btn" id="bView" title="Reset View"><i>⌂</i><span>Reset View</span></button>
+      <button class="btn" id="bShadow" aria-pressed="true" title="Shadows"><i>◐</i><span>Shadows</span></button>
+      <button class="btn" id="bGrid" aria-pressed="false" title="Grid / Ground"><i>▦</i><span>Grid</span></button>
+      <button class="btn" id="bShot" title="Screenshot"><i>◉</i><span>Screenshot</span></button>
+      <button class="btn" id="bFull" title="Fullscreen"><i>⛶</i><span>Fullscreen</span></button>
+      <button class="btn" id="gear" title="Settings"><i>⚙</i><span>Settings</span></button>
+    </div>
+    <div id="loading"><div class="emblem big"></div><div class="brand-name" style="margin-bottom:16px;font-size:18px"><b>3D</b> SHOP</div><div class="spinner"></div><div id="lt">Загрузка 3D моделей...</div><div id="ls"></div></div>
+    <div id="toast"></div>
+  </div>
+  <aside id="panel"></aside>
+  <input type="file" id="fileIn" accept=".glb,.gltf,.js" multiple hidden>
+</div>
+
+<!-- Шаблон 3D-эмблемы (куб в кубе), клонируется во все элементы .emblem -->
+<template id="emblemTpl"><div class="scene3d"><div class="cube3d"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i></div><div class="cube3d in"><i class="f1"></i><i class="f2"></i><i class="f3"></i><i class="f4"></i><i class="f5"></i><i class="f6"></i></div></div></template>
+
+<!-- Three.js r128 (UMD, работает по file://) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+<script>
+(function () {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stage = $('stage'), app = $('app'), panel = $('panel'), bgEl = $('bg'), lt = $('lt'), ls = $('ls');
+document.querySelectorAll('.emblem').forEach((e) => e.appendChild($('emblemTpl').content.cloneNode(true)));
+function fail(m) { document.querySelector('.spinner').style.display = 'none'; lt.textContent = '❌ ' + m; }
+if (typeof THREE === 'undefined' || !THREE.OrbitControls || !THREE.GLTFLoader) { fail('Не удалось загрузить Three.js (нужен интернет для CDN)'); return; }
+
+// ---------- Конфигурация ----------
+// ╔════════════════════════════════════════════════════════════════════╗
+// ║  ПУТИ К 3D-МОДЕЛЯМ — ИЗМЕНЯТЬ ЗДЕСЬ                                ║
+// ║  file: путь к js-файлу с Base64 (window.ЛЮБОЕ_ИМЯ = "...")         ║
+// ║  Новая модель = новая строка в массиве. Порядок = слева направо.   ║
+// ║  Ещё модели можно добавить прямо на странице кнопкой «Add».        ║
+// ╚════════════════════════════════════════════════════════════════════╝
+const MODELS = [
+  { file: 'models/0.js', name: 'Model 1' },   // ← ПУТЬ К МОДЕЛИ 1
+  { file: 'models/1.js', name: 'Model 2' },   // ← ПУТЬ К МОДЕЛИ 2
+  { file: 'models/2.js', name: 'Model 3' },    // ← ПУТЬ К МОДЕЛИ 3
+  { file: 'models/3.js', name: 'Model 4' },
+  { file: 'models/4.js', name: 'Model 5' }
+  // { file: 'models/4.js', name: 'Model 4' },   // ← пример: ещё одна модель
+];
+const SPACING = 4; // расстояние между моделями по оси X
+const TARGET = 3; // размер самой большой стороны каждой модели
+const PRESETS = {
+  studio:   { n: 'Studio Light',   brightness: 1,    light: 1.2, ambient: .7,  azimuth: 35,  height: 55, shadow: .35, softness: 3,   col: '#ffffff' },
+  soft:     { n: 'Soft Light',     brightness: 1.05, light: .7,  ambient: 1.2, azimuth: 20,  height: 70, shadow: .2,  softness: 7,   col: '#f4f7ff' },
+  daylight: { n: 'Daylight',       brightness: 1.1,  light: 1.6, ambient: .8,  azimuth: 60,  height: 45, shadow: .45, softness: 2.5, col: '#fff1d6' },
+  dramatic: { n: 'Dramatic Light', brightness: .95,  light: 2.2, ambient: .15, azimuth: -50, height: 32, shadow: .75, softness: 1,   col: '#ffffff' }
+};
+const KEYS = ['brightness', 'light', 'ambient', 'azimuth', 'height', 'shadow', 'softness'];
+const BG = [['White', ['#ffffff']], ['Light Gray', ['#eceef1']], ['Dark', ['#17181c']],
+            ['Studio', ['#f3f4f6', '#bcc0c8', 'r']], ['Gradient', ['#fbfcff', '#b4c3ea', 'l']]];
+const SLIDERS = [
+  ['Lighting', [['brightness', 'Brightness', .3, 2, .01], ['light', 'Light Intensity', 0, 3, .01], ['ambient', 'Ambient Light', 0, 2, .01]]],
+  ['Light position', [['azimuth', 'Light Angle', -180, 180, 1, '°'], ['height', 'Light Height', 10, 85, 1, '°']]],
+  ['Shadows', [['shadow', 'Shadow Intensity', 0, 1, .01], ['softness', 'Shadow Softness', .5, 8, .1]]]
+];
+
+// ---------- Состояние ----------
+const P = { bgLight: 1, col: new THREE.Color() }, T = { bgLight: 1, col: new THREE.Color() };
+let cur = 'studio', bgSel = BG[3][1], shadowsOn = true, gridOn = false, autoRot = false, moveMode = false;
+const G = []; let A = 0, tw = null;
+function setPreset(name, instant) {
+  const p = PRESETS[name]; KEYS.forEach((k) => (T[k] = p[k])); T.col.set(p.col);
+  if (instant) { KEYS.forEach((k) => (P[k] = T[k])); P.col.copy(T.col); }
+  cur = name; mark();
+}
+setPreset('studio', true);
+
+// ---------- Сцена ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.LinearToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap; // поддерживает shadow.radius (мягкость)
+$('gl').appendChild(renderer.domElement);
+const cv = renderer.domElement;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500);
+
+// Свет: ключевой (с тенями), заполняющий, окружающий
+const hemi = new THREE.HemisphereLight(0xffffff, 0x9a9a9a, 1); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffffff, 1); key.castShadow = true;
+const sm = matchMedia('(pointer:coarse)').matches ? 1024 : 2048;
+key.shadow.mapSize.set(sm, sm);
+Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 0.5, far: 45 });
+key.shadow.bias = -0.0005; scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.3); scene.add(fill);
+
+// Пол: прозрачная плоскость только для теней + опциональная видимая поверхность и сетка
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .35 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({ color: 0xe6e7ea, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.004; scene.add(ground);
+const grid = new THREE.GridHelper(18, 18, 0x9aa0aa, 0xc2c6cd);
+grid.material.transparent = true; grid.material.opacity = .5; grid.position.y = 0.001; scene.add(grid);
+
+// Контактная тень: мягкое радиальное пятно под каждой моделью
+const bc = document.createElement('canvas'); bc.width = bc.height = 128;
+const bx = bc.getContext('2d'), bgr = bx.createRadialGradient(64, 64, 0, 64, 64, 64);
+bgr.addColorStop(0, 'rgba(0,0,0,1)'); bgr.addColorStop(.35, 'rgba(0,0,0,.55)'); bgr.addColorStop(1, 'rgba(0,0,0,0)');
+bx.fillStyle = bgr; bx.fillRect(0, 0, 128, 128);
+const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+
+// Кольцо выбранной модели
+const ring = new THREE.Mesh(new THREE.RingGeometry(.94, 1, 64), new THREE.MeshBasicMaterial({ color: 0x2f6bff, transparent: true, opacity: .7, depthWrite: false }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = .005; ring.raycast = () => {};
+
+function apply() {
+  renderer.toneMappingExposure = P.brightness;
+  key.intensity = P.light; fill.intensity = P.light * .35; hemi.intensity = P.ambient;
+  key.color.copy(P.col); fill.color.copy(P.col);
+  const a = P.azimuth * Math.PI / 180, h = P.height * Math.PI / 180;
+  key.position.set(Math.sin(a) * Math.cos(h) * 14, Math.sin(h) * 14, Math.cos(a) * Math.cos(h) * 14);
+  fill.position.set(-key.position.x, key.position.y * .5, -key.position.z * .3);
+  key.shadow.radius = P.softness;
+  floor.material.opacity = P.shadow; blobMat.opacity = Math.min(1, P.shadow * 1.4);
+  G.forEach((g) => g.userData.blob.scale.setScalar(g.userData.r * 2 * (1.5 + P.softness * .09)));
+  bgEl.style.filter = 'brightness(' + P.bgLight + ')';
+}
+function applyToggles() {
+  key.castShadow = shadowsOn; floor.visible = shadowsOn;
+  G.forEach((g) => (g.userData.blob.visible = shadowsOn));
+  ground.visible = grid.visible = gridOn;
+}
+
+// ---------- Панель настроек ----------
+const row = (k, l, mn, mx, st, u) => '<div class="row"><label>' + l + '<output></output></label><input type="range" data-k="' + k + '" data-u="' + (u || '') + '" min="' + mn + '" max="' + mx + '" step="' + st + '"></div>';
+const cssBg = (c) => c.length === 1 ? c[0] : c[2] === 'r' ? 'radial-gradient(ellipse at 50% 35%,' + c[0] + ',' + c[1] + ')' : 'linear-gradient(180deg,' + c[0] + ',' + c[1] + ')';
+panel.innerHTML =
+  '<h3>Model</h3><div class="chips" id="tabs"></div>' + row('scale', 'Scale', .3, 2.5, .01, '×') +
+  '<div class="chips" style="margin-top:6px"><button class="chip" id="mvL" title="Сдвинуть влево">◀ Left</button><button class="chip" id="mvR" title="Сдвинуть вправо">Right ▶</button><button class="chip" id="bResetModel">Reset Model</button></div>' +
+  '<div class="chips" style="margin-top:6px"><button class="chip" id="addM">＋ Add model</button></div>' +
+  '<h3>Light preset</h3><div class="chips">' + Object.keys(PRESETS).map((k) => '<button class="chip" data-pre="' + k + '">' + PRESETS[k].n + '</button>').join('') + '</div>' +
+  SLIDERS.map((s) => '<h3>' + s[0] + '</h3>' + s[1].map((r) => row(r[0], r[1], r[2], r[3], r[4], r[5])).join('')).join('') +
+  '<h3>Background</h3><div class="chips">' + BG.map((b, i) => '<button class="sw" data-bg="' + i + '" title="' + b[0] + '" style="background:' + cssBg(b[1]) + '"></button>').join('') +
+  '<input type="color" id="bgc" value="#ffffff" title="Custom color"></div>' + row('bgLight', 'Background Light', .4, 1.4, .01) +
+  '<button class="chip" id="reset">Reset Settings</button>' +
+  '<p class="hint">Мышь: вращение / зум / перемещение камеры. Клик по модели — выбрать. Включите Move, чтобы перетаскивать модели по полу.</p>';
+
+const UI = {};
+panel.querySelectorAll('input[type=range]').forEach((i) => (UI[i.dataset.k] = { i, o: i.parentNode.querySelector('output'), u: i.dataset.u, s: +i.step }));
+function setUI(k, v) {
+  const x = UI[k]; if (!x) return;
+  x.i.value = v; x.o.textContent = (x.s >= 1 ? Math.round(v) : v.toFixed(x.s < .1 ? 2 : 1)) + x.u;
+}
+function mark() { panel.querySelectorAll('[data-pre]').forEach((b) => b.classList.toggle('on', b.dataset.pre === cur)); }
+function selBG(i, hex) {
+  bgSel = hex ? [hex] : BG[i][1]; bgEl.style.background = cssBg(bgSel);
+  panel.querySelectorAll('[data-bg]').forEach((b) => b.classList.toggle('on', !hex && +b.dataset.bg === i));
+}
+function setActive(i) {
+  A = i; const g = G[i]; if (!g) return;
+  g.add(ring); ring.scale.setScalar(g.userData.r * 1.25);
+  panel.querySelectorAll('[data-m]').forEach((b) => b.classList.toggle('on', +b.dataset.m === i));
+  setUI('scale', g.userData.s);
+}
+function resetModel(g) { const u = g.userData; u.s = 1; u.tx = u.hx; u.tz = 0; g.rotation.y = 0; g.scale.setScalar(1); if (G[A] === g) setUI('scale', 1); }
+
+panel.addEventListener('input', (e) => {
+  const k = e.target.dataset.k; if (!k) return; const v = +e.target.value;
+  if (k === 'scale') { if (G[A]) { G[A].userData.s = v; G[A].scale.setScalar(v); } }
+  else { P[k] = T[k] = v; if (KEYS.includes(k)) { cur = ''; mark(); } apply(); }
+  setUI(k, v);
+});
+panel.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.pre) setPreset(b.dataset.pre, RM);
+  else if (b.dataset.bg) selBG(+b.dataset.bg);
+  else if (b.dataset.m) setActive(+b.dataset.m);
+  else if (b.id === 'bResetModel' && G[A]) resetModel(G[A]);
+  else if (b.id === 'mvL') moveActive(-1);
+  else if (b.id === 'mvR') moveActive(1);
+  else if (b.id === 'addM') fileIn.click();
+  else if (b.id === 'reset') resetAll();
+});
+$('bgc').addEventListener('input', (e) => selBG(0, e.target.value));
+
+// ---------- Кнопки на сцене ----------
+const bt = { rot: $('bRot'), move: $('bMove'), sh: $('bShadow'), grid: $('bGrid') };
+function sync() {
+  bt.rot.setAttribute('aria-pressed', autoRot); bt.move.setAttribute('aria-pressed', moveMode);
+  bt.sh.setAttribute('aria-pressed', shadowsOn); bt.grid.setAttribute('aria-pressed', gridOn);
+  cv.style.cursor = moveMode ? 'grab' : '';
+}
+bt.rot.onclick = () => { autoRot = !autoRot; sync(); };
+bt.move.onclick = () => { moveMode = !moveMode; sync(); };
+bt.sh.onclick = () => { shadowsOn = !shadowsOn; sync(); applyToggles(); };
+bt.grid.onclick = () => { gridOn = !gridOn; sync(); applyToggles(); };
+$('bView').onclick = () => resetView();
+$('gear').onclick = () => panel.classList.toggle('open');
+if (app.requestFullscreen) $('bFull').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : app.requestFullscreen());
+else $('bFull').style.display = 'none';
+
+function paintBg(x, w, h) {
+  x.filter = 'brightness(' + P.bgLight + ')';
+  const c = bgSel; let f = c[0];
+  if (c.length > 1) {
+    f = c[2] === 'r' ? x.createRadialGradient(w / 2, h * .35, 0, w / 2, h * .35, Math.hypot(w, h) * .7) : x.createLinearGradient(0, 0, 0, h);
+    f.addColorStop(0, c[0]); f.addColorStop(1, c[1]);
+  }
+  x.fillStyle = f; x.fillRect(0, 0, w, h); x.filter = 'none';
+}
+$('bShot').onclick = () => {
+  const pr = renderer.getPixelRatio(); renderer.setPixelRatio(Math.max(2, pr)); ring.visible = false;
+  renderer.render(scene, camera);
+  const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+  const x = c.getContext('2d'); paintBg(x, c.width, c.height); x.drawImage(cv, 0, 0);
+  ring.visible = true; renderer.setPixelRatio(pr);
+  c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'product-view.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+};
+
+// ---------- Камера и управление ----------
+// Перетаскивание моделей: слушатель добавлен ДО OrbitControls и перехватывает событие, когда включён Move
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+let drag = null, down = null;
+function setPtr(e) { const r = cv.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); }
+function pick(e) { setPtr(e); const h = ray.intersectObjects(G, true)[0]; if (!h) return -1; let o = h.object; while (o && !G.includes(o)) o = o.parent; return G.indexOf(o); }
+cv.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY };
+  if (!moveMode || e.button !== 0) return;
+  const i = pick(e); if (i < 0) return;
+  e.stopImmediatePropagation(); setActive(i);
+  const g = G[i]; ray.ray.intersectPlane(plane, hit);
+  drag = { g, ox: hit.x - g.position.x, oz: hit.z - g.position.z };
+  cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!drag) return; setPtr(e);
+  if (ray.ray.intersectPlane(plane, hit)) {
+    const u = drag.g.userData;
+    const L = G.length * SPACING / 2 + 4; u.tx = Math.max(-L, Math.min(L, hit.x - drag.ox)); u.tz = Math.max(-8, Math.min(8, hit.z - drag.oz));
+  }
+});
+function up(e) {
+  if (drag) { drag = null; sync(); }
+  else if (down && e.type === 'pointerup' && e.button === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) { const i = pick(e); if (i >= 0) setActive(i); }
+  down = null;
+}
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+const controls = new THREE.OrbitControls(camera, cv);
+controls.enableDamping = !RM; controls.dampingFactor = .07;
+controls.screenSpacePanning = true; controls.minDistance = 2; controls.maxDistance = 40;
+controls.maxPolarAngle = Math.PI / 2 - .05;
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+controls.addEventListener('start', () => (tw = null));
+
+function home() { const d = 10.5 * Math.max(1, 1.35 / camera.aspect) * Math.max(1, G.length / 3); return { p: new THREE.Vector3(0, d * .33, d), t: new THREE.Vector3(0, 1, 0) }; }
+function resetView() { const h = home(); tw = { k: 0, p0: camera.position.clone(), p1: h.p, t0: controls.target.clone(), t1: h.t }; }
+function resetAll() {
+  setPreset('studio', RM); P.bgLight = T.bgLight = 1; setUI('bgLight', 1); selBG(3);
+  shadowsOn = true; gridOn = false; autoRot = false; moveMode = false; sync(); applyToggles();
+  G.forEach((g) => { g.userData.s = 1; g.scale.setScalar(1); }); if (G[A]) setUI('scale', 1);
+  resetView(); apply();
+}
+
+new ResizeObserver(() => {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}).observe(stage);
+camera.aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
+{ const h = home(); camera.position.copy(h.p); controls.target.copy(h.t); controls.update(); }
+
+// ---------- Загрузка моделей (строго по очереди) ----------
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// Подгружает js-файл и забирает строку Base64 из любой переменной window.MODEL*
+function loadDataFile(src) {
+  return new Promise((resolve, reject) => {
+    Object.keys(window).forEach((k) => { if (/^MODEL/i.test(k)) { try { delete window[k]; } catch (e) { window[k] = undefined; } } });
+    const s = document.createElement('script'); s.src = src;
+    s.onload = () => {
+      const k = Object.keys(window).find((n) => /^MODEL/i.test(n) && typeof window[n] === 'string' && window[n].length);
+      if (!k) { s.remove(); reject(new Error('в ' + src + ' нет строки window.MODEL*')); return; }
+      const d = window[k]; try { delete window[k]; } catch (e) { window[k] = undefined; }
+      s.remove(); resolve(d);
+    };
+    s.onerror = () => { s.remove(); reject(new Error('файл ' + src + ' не найден')); };
+    document.head.appendChild(s);
+  });
+}
+async function b64ToBuf(b64) {
+  const c = b64.replace(/^data:[^,]*,/, '').replace(/\s/g, '');
+  try { return await (await fetch('data:application/octet-stream;base64,' + c)).arrayBuffer(); }
+  catch (e) { const bin = atob(c), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+}
+const gltfLoader = new THREE.GLTFLoader();
+const parseGLTF = (buf) => new Promise((res, rej) => gltfLoader.parse(buf, '', res, rej));
+
+// Автомасштаб, центрирование, посадка на пол; группа = точка отсчёта у основания модели
+function fitModel(model, x, label) {
+  let box = new THREE.Box3().setFromObject(model);
+  const sz = box.getSize(new THREE.Vector3()), m = Math.max(sz.x, sz.y, sz.z);
+  if (!isFinite(m) || m <= 0) throw new Error('не удалось вычислить размеры модели');
+  model.scale.setScalar(TARGET / m); model.updateMatrixWorld(true);
+  box = new THREE.Box3().setFromObject(model);
+  const c = box.getCenter(new THREE.Vector3());
+  model.position.x -= c.x; model.position.z -= c.z; model.position.y -= box.min.y;
+  box.getSize(sz);
+  const g = new THREE.Group(); g.add(model); g.position.x = x;
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), blobMat);
+  blob.rotation.x = -Math.PI / 2; blob.position.y = .003; blob.renderOrder = 1; blob.raycast = () => {};
+  g.add(blob);
+  g.userData = { r: Math.max(sz.x, sz.z) / 2, s: 1, hx: x, tx: x, tz: 0, blob, label };
+  return g;
+}
+// ---------- Добавление и перестановка моделей ----------
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+let ready = false, tt;
+function toast(m, ms) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms || 2600); }
+const slotX = (i, n) => (i - (n - 1) / 2) * SPACING;
+function layout() { // расставляет модели по слотам в порядке массива G
+  const n = G.length, e = Math.max(13, n * SPACING / 2 + 6);
+  G.forEach((g, i) => { const u = g.userData; u.hx = u.tx = slotX(i, n); u.tz = 0; });
+  Object.assign(key.shadow.camera, { left: -e, right: e, top: e, bottom: -e }); key.shadow.camera.updateProjectionMatrix();
+  const k = Math.max(1, n * SPACING / 16); ground.scale.setScalar(k); grid.scale.setScalar(k);
+}
+function tabs() { $('tabs').innerHTML = G.map((g, i) => '<button class="chip" data-m="' + i + '">' + esc(g.userData.label) + '</button>').join(''); setActive(A); }
+function moveActive(d) { const j = A + d; if (!G[A] || j < 0 || j >= G.length) return; [G[A], G[j]] = [G[j], G[A]]; A = j; layout(); tabs(); }
+function cycle() { if (G.length < 2) return; G.push(G.shift()); A = (A - 1 + G.length) % G.length; layout(); tabs(); }
+async function addModel(buf, label) {
+  const gltf = await parseGLTF(buf);
+  gltf.scene.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+  const g = fitModel(gltf.scene, 0, label);
+  scene.add(g); G.push(g); A = G.length - 1; layout();
+  g.position.x = g.userData.tx; tabs(); apply(); applyToggles();
+  if (ready) resetView();
+}
+const fileIn = $('fileIn');
+const readFile = (f, text) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); text ? r.readAsText(f) : r.readAsArrayBuffer(f); });
+async function addFile(f) {
+  toast('Добавляю: ' + f.name + '…', 8000); await pause(60);
+  try {
+    let buf;
+    if (/\.js$/i.test(f.name)) { // js-файл с Base64
+      const m = (await readFile(f, true)).match(/=\s*["']([^"']+)["']/);
+      if (!m) throw new Error('в файле нет строки Base64');
+      buf = await b64ToBuf(m[1]);
+    } else buf = await readFile(f, false); // .glb / .gltf
+    await addModel(buf, f.name.replace(/\.[^.]+$/, ''));
+    toast('Добавлено: ' + f.name);
+  } catch (e) { console.error(e); toast('Ошибка: ' + f.name + ' — ' + (e && e.message ? e.message : e), 5000); }
+}
+fileIn.onchange = async () => { const fs = [...fileIn.files]; fileIn.value = ''; for (const f of fs) await addFile(f); };
+$('bAdd').onclick = () => fileIn.click();
+$('bOrder').onclick = cycle;
+
+// ---------- Загрузка моделей из MODELS (по очереди) ----------
+async function loadAll() {
+  const errors = [];
+  for (let i = 0; i < MODELS.length; i++) {
+    const cfg = MODELS[i]; ls.textContent = 'Модель ' + (i + 1) + ' из ' + MODELS.length + ' (' + cfg.file + ')';
+    await pause(50);
+    try { let data = await loadDataFile(cfg.file); const buf = await b64ToBuf(data); data = null; await addModel(buf, cfg.name || cfg.file); }
+    catch (e) { console.error('❌ ' + cfg.file, e); errors.push(cfg.file + ': ' + (e && e.message ? e.message : e)); }
+  }
+  ready = true; A = 0; tabs(); if (G.length > 3) resetView();
+  const hide = () => $('loading').classList.add('hide');
+  if (errors.length) {
+    document.querySelector('.spinner').style.display = 'none';
+    lt.textContent = G.length ? 'Загружено ' + G.length + ' из ' + MODELS.length : 'Модели не загружены';
+    ls.textContent = errors.join(' | ') + (G.length ? '' : ' — добавьте модели кнопкой «Add»');
+    setTimeout(hide, G.length ? 4000 : 7000);
+  } else hide();
+}
+
+// ---------- Цикл рендера ----------
+const near = (a, b) => Math.abs(a - b) < 1e-3;
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, .1); last = now;
+  const k = RM ? 1 : 1 - Math.exp(-dt * 5), mk = RM ? 1 : 1 - Math.exp(-dt * 14);
+  let busy = false;
+  KEYS.forEach((n) => { if (!near(P[n], T[n])) { P[n] = near(P[n] + (T[n] - P[n]) * k, T[n]) ? T[n] : P[n] + (T[n] - P[n]) * k; setUI(n, P[n]); busy = true; } });
+  if (Math.abs(P.col.r - T.col.r) + Math.abs(P.col.g - T.col.g) + Math.abs(P.col.b - T.col.b) > .002) { P.col.lerp(T.col, k); busy = true; } else if (!P.col.equals(T.col)) { P.col.copy(T.col); busy = true; }
+  if (busy) apply();
+  if (tw) {
+    tw.k = Math.min(1, tw.k + dt / (RM ? .01 : .7)); const e = tw.k * tw.k * (3 - 2 * tw.k);
+    camera.position.lerpVectors(tw.p0, tw.p1, e); controls.target.lerpVectors(tw.t0, tw.t1, e);
+    if (tw.k >= 1) tw = null;
+  }
+  if (autoRot && G[A] && !drag) G[A].rotation.y += dt * .8;
+  G.forEach((g) => { const u = g.userData; g.position.x += (u.tx - g.position.x) * mk; g.position.z += (u.tz - g.position.z) * mk; });
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+setUI('scale', 1); KEYS.forEach((n) => setUI(n, P[n])); setUI('bgLight', 1);
+selBG(3); sync(); mark(); apply(); applyToggles();
+requestAnimationFrame(frame);
+loadAll();
+})();
+</script>
+</body>
+</html>
