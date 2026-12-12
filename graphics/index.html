@@ -70,27 +70,70 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:4px 0 0}
   #panel.open{transform:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.cube3d{animation:none!important}.spinner{animation-duration:2.5s!important}}
+
+/* ===== ТЕМЫ: переменные цветов интерфейса (переключаются атрибутом data-theme на <html>) ===== */
+:root,[data-theme=light]{--page:#fff;--glass:rgba(255,255,255,.85);--panel:rgba(250,251,252,.92);--chip:#fff;--chipon:#eef3ff;--hov:#eef1f6;--rail:#dde1e8;--load:rgba(255,255,255,.95);--fg:#1d1f24;--mut:#7a808c;--line:#e6e8ec;--acc:#2f6bff}
+[data-theme=space]{--page:#05060f;--glass:rgba(16,18,40,.7);--panel:rgba(10,12,28,.82);--chip:rgba(255,255,255,.06);--chipon:rgba(139,123,255,.2);--hov:rgba(255,255,255,.1);--rail:rgba(255,255,255,.16);--load:rgba(5,6,15,.96);--fg:#e8ecff;--mut:#8f98c4;--line:rgba(255,255,255,.1);--acc:#8b7bff}
+[data-theme=aurora]{--page:#cfe9ff;--glass:rgba(255,255,255,.5);--panel:rgba(232,246,255,.62);--chip:rgba(255,255,255,.6);--chipon:rgba(255,255,255,.95);--hov:rgba(255,255,255,.8);--rail:rgba(14,42,71,.18);--load:rgba(207,233,255,.95);--fg:#0e2a47;--mut:#4f7396;--line:rgba(255,255,255,.6);--acc:#1e88ff}
+body,#app{background:var(--page)}
+#stars{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s;pointer-events:none}
+[data-theme=space] #stars{opacity:1}
+.aurora{background:linear-gradient(120deg,#bfe9ff,#7fb8ff,#b9a6ff,#7ff0e0,#ffc2f0,#bfe9ff)!important;background-size:300% 300%!important;animation:aur 16s ease-in-out infinite}
+@keyframes aur{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+#bar,.brand,.seg{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line)}
+.brand{left:auto;inset-inline-start:14px}
+.btn{border-radius:11px}
+.btn:hover{background:var(--hov)}
+#panel{background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+@media(min-width:761px){#panel{border-left:0;border-inline-start:1px solid var(--line)}}
+h3{display:flex;align-items:center;gap:8px}
+h3::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.chip{background:var(--chip);color:var(--fg);border-radius:10px;font-weight:500}
+.chip:hover{border-color:var(--acc)}
+.chip.on{background:var(--chipon);border-color:var(--acc);color:var(--acc)}
+#reset{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.sw{border-color:var(--chip)}
+#loading{background:var(--load)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;direction:ltr;margin:9px 0 3px;outline:none;background:linear-gradient(90deg,var(--acc) var(--p,0%),var(--rail) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--acc);cursor:pointer}
+/* переключатели языка и темы (всегда на экране, справа сверху) */
+#top{position:absolute;top:12px;inset-inline-end:14px;z-index:6;display:flex;gap:8px;align-items:center}
+.seg{display:flex;gap:2px;padding:4px;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.14)}
+.seg button{border:0;background:transparent;color:var(--fg);font:600 12px/1 system-ui,Arial,sans-serif;padding:9px 10px;border-radius:10px;cursor:pointer;transition:background .2s,color .2s}
+.seg button.on{background:var(--acc);color:#fff}
+.seg button.th{width:28px;height:28px;padding:0;border-radius:50%;margin:0 2px;border:2px solid transparent}
+.seg button.th-space{background:radial-gradient(circle at 30% 30%,#8b7bff,#0a0b1e)}
+.seg button.th-aurora{background:linear-gradient(135deg,#7fd8ff,#b9a6ff,#7ff0e0)}
+.seg button.th-light{background:linear-gradient(135deg,#fff,#d9dde5);border-color:#cfd4dc}
+.seg button.th.on{box-shadow:0 0 0 2px var(--acc)}
+@media(pointer:coarse){.btn{padding:11px 12px}.chip{padding:9px 12px}.seg button{padding:11px 11px}.seg button.th{width:32px;height:32px}}
+@media(prefers-reduced-motion:reduce){.aurora{animation:none}}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="stage">
-    <div id="bg"></div><div id="gl"></div>
+    <div id="bg"></div><canvas id="stars"></canvas><div id="gl"></div>
     <!-- ЭМБЛЕМА САЙТА: название замените в тексте ниже (и такое же в #loading) -->
     <div class="brand"><div class="emblem"></div><div class="brand-name"><b>3D</b> SHOP</div></div>
-    <div id="bar">
-      <button class="btn" id="bRot" aria-pressed="false" title="Auto Rotate"><i>⟳</i><span>Auto Rotate</span></button>
-      <button class="btn" id="bMove" aria-pressed="false" title="Перетаскивать модели"><i>✥</i><span>Move</span></button>
-      <button class="btn" id="bAdd" title="Добавить модель (.glb / .gltf / .js)"><i>＋</i><span>Add</span></button>
-      <button class="btn" id="bOrder" title="Переставить модели"><i>⇄</i><span>Reorder</span></button>
-      <button class="btn" id="bView" title="Reset View"><i>⌂</i><span>Reset View</span></button>
-      <button class="btn" id="bShadow" aria-pressed="true" title="Shadows"><i>◐</i><span>Shadows</span></button>
-      <button class="btn" id="bGrid" aria-pressed="false" title="Grid / Ground"><i>▦</i><span>Grid</span></button>
-      <button class="btn" id="bShot" title="Screenshot"><i>◉</i><span>Screenshot</span></button>
-      <button class="btn" id="bFull" title="Fullscreen"><i>⛶</i><span>Fullscreen</span></button>
-      <button class="btn" id="gear" title="Settings"><i>⚙</i><span>Settings</span></button>
+    <div id="top">
+      <div class="seg" id="langs"><button data-lang="en">EN</button><button data-lang="ru">RU</button><button data-lang="ar">AR</button></div>
+      <div class="seg" id="themes"><button class="th th-space" data-th="space" data-t="th_space"></button><button class="th th-aurora" data-th="aurora" data-t="th_aurora"></button><button class="th th-light" data-th="light" data-t="th_light"></button></div>
     </div>
-    <div id="loading"><div class="emblem big"></div><div class="brand-name" style="margin-bottom:16px;font-size:18px"><b>3D</b> SHOP</div><div class="spinner"></div><div id="lt">Загрузка 3D моделей...</div><div id="ls"></div></div>
+    <div id="bar">
+      <button class="btn" id="bRot" aria-pressed="false" data-t="b_rot"><i>⟳</i><span data-i="b_rot"></span></button>
+      <button class="btn" id="bMove" aria-pressed="false" data-t="b_move"><i>✥</i><span data-i="b_move"></span></button>
+      <button class="btn" id="bAdd" data-t="b_add"><i>＋</i><span data-i="b_add"></span></button>
+      <button class="btn" id="bOrder" data-t="b_order"><i>⇄</i><span data-i="b_order"></span></button>
+      <button class="btn" id="bView" data-t="b_view"><i>⌂</i><span data-i="b_view"></span></button>
+      <button class="btn" id="bShadow" aria-pressed="true" data-t="b_shadow"><i>◐</i><span data-i="b_shadow"></span></button>
+      <button class="btn" id="bGrid" aria-pressed="false" data-t="b_grid"><i>▦</i><span data-i="b_grid"></span></button>
+      <button class="btn" id="bShot" data-t="b_shot"><i>◉</i><span data-i="b_shot"></span></button>
+      <button class="btn" id="bFull" data-t="b_full"><i>⛶</i><span data-i="b_full"></span></button>
+      <button class="btn" id="gear" data-t="b_gear"><i>⚙</i><span data-i="b_gear"></span></button>
+    </div>
+    <div id="loading"><div class="emblem big"></div><div class="brand-name" style="margin-bottom:16px;font-size:18px"><b>3D</b> SHOP</div><div class="spinner"></div><div id="lt" data-i="ld_title"></div><div id="ls"></div></div>
     <div id="toast"></div>
   </div>
   <aside id="panel"></aside>
@@ -112,8 +155,48 @@ const $ = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stage = $('stage'), app = $('app'), panel = $('panel'), bgEl = $('bg'), lt = $('lt'), ls = $('ls');
 document.querySelectorAll('.emblem').forEach((e) => e.appendChild($('emblemTpl').content.cloneNode(true)));
+
+// ---------- Языки: en / ru / ar (арабский включает RTL) ----------
+const I18N = {
+  en: { title: '3D Showcase', b_rot: 'Auto Rotate', b_move: 'Move', b_add: 'Add', b_order: 'Reorder', b_view: 'Reset View', b_shadow: 'Shadows', b_grid: 'Grid', b_shot: 'Screenshot', b_full: 'Fullscreen', b_gear: 'Settings',
+    s_model: 'Model', s_presets: 'Light preset', s_light: 'Lighting', s_pos: 'Light position', s_shadow: 'Shadows', s_bg: 'Background',
+    l_scale: 'Scale', l_brightness: 'Brightness', l_light: 'Light Intensity', l_ambient: 'Ambient Light', l_azimuth: 'Light Angle', l_height: 'Light Height', l_shadow: 'Shadow Intensity', l_softness: 'Shadow Softness', l_bgLight: 'Background Light',
+    c_left: '◀ Left', c_right: 'Right ▶', c_resetm: 'Reset Model', c_addm: '＋ Add model', c_reset: 'Reset Settings',
+    p_studio: 'Studio Light', p_soft: 'Soft Light', p_daylight: 'Daylight', p_dramatic: 'Dramatic Light',
+    th_space: 'Space', th_aurora: 'Aurora', th_light: 'Light',
+    hint: 'Drag to orbit, wheel / pinch to zoom, right-drag / two fingers to pan. Tap a model to select it, double-tap to focus. “Move” lets you drag models across the floor. Keys: Space, R, S, G, M, F, C, ← →.',
+    ld_title: 'Loading 3D models...', ld_status: 'Model {i} of {n} ({f})', ld_partial: 'Loaded {g} of {n}', ld_none: 'No models loaded', ld_add: ' — add models with the “Add” button',
+    tt_adding: 'Adding: {f}…', tt_added: 'Added: {f}', tt_err: 'Error: {f} — {m}', tt_b64: 'no Base64 string in the file', e_three: 'Could not load Three.js (internet is needed for the CDN)' },
+  ru: { title: '3D Витрина', b_rot: 'Автовращение', b_move: 'Двигать', b_add: 'Добавить', b_order: 'Порядок', b_view: 'Сброс вида', b_shadow: 'Тени', b_grid: 'Сетка', b_shot: 'Скриншот', b_full: 'Во весь экран', b_gear: 'Настройки',
+    s_model: 'Модель', s_presets: 'Пресеты света', s_light: 'Освещение', s_pos: 'Положение света', s_shadow: 'Тени', s_bg: 'Фон',
+    l_scale: 'Масштаб', l_brightness: 'Яркость', l_light: 'Сила света', l_ambient: 'Окружающий свет', l_azimuth: 'Угол света', l_height: 'Высота света', l_shadow: 'Интенсивность теней', l_softness: 'Мягкость теней', l_bgLight: 'Яркость фона',
+    c_left: '◀ Влево', c_right: 'Вправо ▶', c_resetm: 'Сбросить модель', c_addm: '＋ Добавить модель', c_reset: 'Сбросить настройки',
+    p_studio: 'Студийный', p_soft: 'Мягкий', p_daylight: 'Дневной', p_dramatic: 'Драматичный',
+    th_space: 'Космос', th_aurora: 'Аврора', th_light: 'Светлая',
+    hint: 'Тяните — вращение, колесо / щипок — зум, правая кнопка / два пальца — сдвиг. Тап по модели — выбрать, двойной тап — приблизить. «Двигать» позволяет перетаскивать модели по полу. Клавиши: Пробел, R, S, G, M, F, C, ← →.',
+    ld_title: 'Загрузка 3D моделей...', ld_status: 'Модель {i} из {n} ({f})', ld_partial: 'Загружено {g} из {n}', ld_none: 'Модели не загружены', ld_add: ' — добавьте модели кнопкой «Добавить»',
+    tt_adding: 'Добавляю: {f}…', tt_added: 'Добавлено: {f}', tt_err: 'Ошибка: {f} — {m}', tt_b64: 'в файле нет строки Base64', e_three: 'Не удалось загрузить Three.js (нужен интернет для CDN)' },
+  ar: { title: 'معرض ثلاثي الأبعاد', b_rot: 'دوران تلقائي', b_move: 'تحريك', b_add: 'إضافة', b_order: 'ترتيب', b_view: 'إعادة العرض', b_shadow: 'الظلال', b_grid: 'الشبكة', b_shot: 'لقطة شاشة', b_full: 'ملء الشاشة', b_gear: 'الإعدادات',
+    s_model: 'النموذج', s_presets: 'إعدادات الإضاءة', s_light: 'الإضاءة', s_pos: 'موضع الضوء', s_shadow: 'الظلال', s_bg: 'الخلفية',
+    l_scale: 'الحجم', l_brightness: 'السطوع', l_light: 'شدة الضوء', l_ambient: 'الإضاءة المحيطة', l_azimuth: 'زاوية الضوء', l_height: 'ارتفاع الضوء', l_shadow: 'شدة الظلال', l_softness: 'نعومة الظلال', l_bgLight: 'سطوع الخلفية',
+    c_left: '◀ يسار', c_right: 'يمين ▶', c_resetm: 'إعادة النموذج', c_addm: '＋ إضافة نموذج', c_reset: 'إعادة الضبط',
+    p_studio: 'استوديو', p_soft: 'ناعم', p_daylight: 'ضوء النهار', p_dramatic: 'درامي',
+    th_space: 'الفضاء', th_aurora: 'الشفق', th_light: 'فاتح',
+    hint: 'اسحب للتدوير، العجلة أو القرص للتكبير، الزر الأيمن أو إصبعان للتحريك. المس النموذج لتحديده، والمس مرتين للتقريب. فعّل «تحريك» لسحب النماذج على الأرضية. المفاتيح: Space, R, S, G, M, F, C, ← →.',
+    ld_title: 'جارٍ تحميل النماذج...', ld_status: 'النموذج {i} من {n} ({f})', ld_partial: 'تم تحميل {g} من {n}', ld_none: 'لم يتم تحميل أي نموذج', ld_add: ' — أضف النماذج بزر «إضافة»',
+    tt_adding: 'جارٍ الإضافة: {f}…', tt_added: 'تمت الإضافة: {f}', tt_err: 'خطأ: {f} — {m}', tt_b64: 'لا توجد سلسلة Base64 في الملف', e_three: 'تعذر تحميل Three.js (يلزم اتصال بالإنترنت)' }
+};
+let lang = (() => { let l; try { l = localStorage.getItem('lg'); } catch (e) {} if (I18N[l]) return l; const n = (navigator.language || 'ru').slice(0, 2); return n === 'ar' ? 'ar' : (n === 'ru' || n === 'uk') ? 'ru' : 'en'; })();
+const tr = (k, v) => { let t = I18N[lang][k] || I18N.en[k] || k; if (v) for (const p in v) t = t.replace('{' + p + '}', v[p]); return t; };
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = tr('title');
+  document.querySelectorAll('[data-i]').forEach((e) => (e.textContent = tr(e.dataset.i)));
+  document.querySelectorAll('[data-t]').forEach((e) => { e.title = tr(e.dataset.t); e.setAttribute('aria-label', e.title); });
+  $('langs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+}
+applyLang();
 function fail(m) { document.querySelector('.spinner').style.display = 'none'; lt.textContent = '❌ ' + m; }
-if (typeof THREE === 'undefined' || !THREE.OrbitControls || !THREE.GLTFLoader) { fail('Не удалось загрузить Three.js (нужен интернет для CDN)'); return; }
+if (typeof THREE === 'undefined' || !THREE.OrbitControls || !THREE.GLTFLoader) { fail(tr('e_three')); return; }
 
 // ---------- Конфигурация ----------
 // ╔════════════════════════════════════════════════════════════════════╗
@@ -142,9 +225,9 @@ const KEYS = ['brightness', 'light', 'ambient', 'azimuth', 'height', 'shadow', '
 const BG = [['White', ['#ffffff']], ['Light Gray', ['#eceef1']], ['Dark', ['#17181c']],
             ['Studio', ['#f3f4f6', '#bcc0c8', 'r']], ['Gradient', ['#fbfcff', '#b4c3ea', 'l']]];
 const SLIDERS = [
-  ['Lighting', [['brightness', 'Brightness', .3, 2, .01], ['light', 'Light Intensity', 0, 3, .01], ['ambient', 'Ambient Light', 0, 2, .01]]],
-  ['Light position', [['azimuth', 'Light Angle', -180, 180, 1, '°'], ['height', 'Light Height', 10, 85, 1, '°']]],
-  ['Shadows', [['shadow', 'Shadow Intensity', 0, 1, .01], ['softness', 'Shadow Softness', .5, 8, .1]]]
+  ['s_light', [['brightness', 'Brightness', .3, 2, .01], ['light', 'Light Intensity', 0, 3, .01], ['ambient', 'Ambient Light', 0, 2, .01]]],
+  ['s_pos', [['azimuth', 'Light Angle', -180, 180, 1, '°'], ['height', 'Light Height', 10, 85, 1, '°']]],
+  ['s_shadow', [['shadow', 'Shadow Intensity', 0, 1, .01], ['softness', 'Shadow Softness', .5, 8, .1]]]
 ];
 
 // ---------- Состояние ----------
@@ -185,7 +268,7 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMa
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 const ground = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshStandardMaterial({ color: 0xe6e7ea, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.004; scene.add(ground);
-const grid = new THREE.GridHelper(18, 18, 0x9aa0aa, 0xc2c6cd);
+const grid = new THREE.GridHelper(60, 60, 0x9aa0aa, 0xc2c6cd);
 grid.material.transparent = true; grid.material.opacity = .5; grid.position.y = 0.001; scene.add(grid);
 
 // Контактная тень: мягкое радиальное пятно под каждой моделью
@@ -218,28 +301,27 @@ function applyToggles() {
 }
 
 // ---------- Панель настроек ----------
-const row = (k, l, mn, mx, st, u) => '<div class="row"><label>' + l + '<output></output></label><input type="range" data-k="' + k + '" data-u="' + (u || '') + '" min="' + mn + '" max="' + mx + '" step="' + st + '"></div>';
+const row = (k, mn, mx, st, u) => '<div class="row"><label><span data-i="l_' + k + '"></span><output></output></label><input type="range" data-k="' + k + '" data-u="' + (u || '') + '" min="' + mn + '" max="' + mx + '" step="' + st + '"></div>';
 const cssBg = (c) => c.length === 1 ? c[0] : c[2] === 'r' ? 'radial-gradient(ellipse at 50% 35%,' + c[0] + ',' + c[1] + ')' : 'linear-gradient(180deg,' + c[0] + ',' + c[1] + ')';
 panel.innerHTML =
-  '<h3>Model</h3><div class="chips" id="tabs"></div>' + row('scale', 'Scale', .3, 2.5, .01, '×') +
-  '<div class="chips" style="margin-top:6px"><button class="chip" id="mvL" title="Сдвинуть влево">◀ Left</button><button class="chip" id="mvR" title="Сдвинуть вправо">Right ▶</button><button class="chip" id="bResetModel">Reset Model</button></div>' +
-  '<div class="chips" style="margin-top:6px"><button class="chip" id="addM">＋ Add model</button></div>' +
-  '<h3>Light preset</h3><div class="chips">' + Object.keys(PRESETS).map((k) => '<button class="chip" data-pre="' + k + '">' + PRESETS[k].n + '</button>').join('') + '</div>' +
-  SLIDERS.map((s) => '<h3>' + s[0] + '</h3>' + s[1].map((r) => row(r[0], r[1], r[2], r[3], r[4], r[5])).join('')).join('') +
-  '<h3>Background</h3><div class="chips">' + BG.map((b, i) => '<button class="sw" data-bg="' + i + '" title="' + b[0] + '" style="background:' + cssBg(b[1]) + '"></button>').join('') +
-  '<input type="color" id="bgc" value="#ffffff" title="Custom color"></div>' + row('bgLight', 'Background Light', .4, 1.4, .01) +
-  '<button class="chip" id="reset">Reset Settings</button>' +
-  '<p class="hint">Мышь: вращение / зум / перемещение камеры. Клик по модели — выбрать. Включите Move, чтобы перетаскивать модели по полу.</p>';
+  '<h3 data-i="s_model"></h3><div class="chips" id="tabs"></div>' + row('scale', .3, 2.5, .01, '×') +
+  '<div class="chips" style="margin-top:8px"><button class="chip" id="mvL" data-i="c_left"></button><button class="chip" id="mvR" data-i="c_right"></button><button class="chip" id="bResetModel" data-i="c_resetm"></button></div>' +
+  '<div class="chips" style="margin-top:8px"><button class="chip" id="addM" data-i="c_addm"></button></div>' +
+  '<h3 data-i="s_presets"></h3><div class="chips">' + Object.keys(PRESETS).map((k) => '<button class="chip" data-pre="' + k + '" data-i="p_' + k + '"></button>').join('') + '</div>' +
+  SLIDERS.map((s) => '<h3 data-i="' + s[0] + '"></h3>' + s[1].map((r) => row(r[0], r[2], r[3], r[4], r[5])).join('')).join('') +
+  '<h3 data-i="s_bg"></h3><div class="chips">' + BG.map((b, i) => '<button class="sw" data-bg="' + i + '" title="' + b[0] + '" style="background:' + cssBg(b[1]) + '"></button>').join('') +
+  '<input type="color" id="bgc" value="#ffffff"></div>' + row('bgLight', .4, 1.4, .01) +
+  '<button class="chip" id="reset" data-i="c_reset"></button><p class="hint" data-i="hint"></p>';
 
 const UI = {};
 panel.querySelectorAll('input[type=range]').forEach((i) => (UI[i.dataset.k] = { i, o: i.parentNode.querySelector('output'), u: i.dataset.u, s: +i.step }));
 function setUI(k, v) {
   const x = UI[k]; if (!x) return;
-  x.i.value = v; x.o.textContent = (x.s >= 1 ? Math.round(v) : v.toFixed(x.s < .1 ? 2 : 1)) + x.u;
+  x.i.value = v; x.i.style.setProperty('--p', ((v - x.i.min) / (x.i.max - x.i.min) * 100) + '%'); x.o.textContent = (x.s >= 1 ? Math.round(v) : v.toFixed(x.s < .1 ? 2 : 1)) + x.u;
 }
 function mark() { panel.querySelectorAll('[data-pre]').forEach((b) => b.classList.toggle('on', b.dataset.pre === cur)); }
 function selBG(i, hex) {
-  bgSel = hex ? [hex] : BG[i][1]; bgEl.style.background = cssBg(bgSel);
+  bgSel = hex ? [hex] : BG[i][1]; bgEl.style.background = cssBg(bgSel); bgEl.classList.remove('aurora');
   panel.querySelectorAll('[data-bg]').forEach((b) => b.classList.toggle('on', !hex && +b.dataset.bg === i));
 }
 function setActive(i) {
@@ -268,6 +350,43 @@ panel.addEventListener('click', (e) => {
   else if (b.id === 'reset') resetAll();
 });
 $('bgc').addEventListener('input', (e) => selBG(0, e.target.value));
+
+// ---------- Темы: space (космос со звёздами), aurora (голубая с переливом), light (белая с линейным полом) ----------
+const THEME = {
+  space:  { bg: ['#161a45', '#03040d', 'r'], css: 'radial-gradient(ellipse at 20% 85%,rgba(130,60,210,.38),transparent 52%),radial-gradient(ellipse at 85% 15%,rgba(40,110,230,.32),transparent 55%),radial-gradient(ellipse at 50% 40%,#161a45,#03040d 78%)', preset: 'studio', grid: true,  ground: 0x1a1d45, tint: 0x8b7bff, fog: 0x070816 },
+  aurora: { bg: ['#bfe9ff', '#b9a6ff', 'l'], aur: 1, preset: 'soft', grid: false, ground: 0xdff3ff, tint: 0x6aa8ff, fog: null },
+  light:  { bg: ['#ffffff'], preset: 'studio', grid: true, ground: 0xffffff, tint: 0xffffff, fog: 0xffffff }
+};
+let theme = (() => { let t; try { t = localStorage.getItem('th'); } catch (e) {} return THEME[t] ? t : 'space'; })();
+function setTheme(n, instant) {
+  const t = THEME[n]; if (!t) return; theme = n;
+  document.documentElement.dataset.theme = n; try { localStorage.setItem('th', n); } catch (e) {}
+  bgSel = t.bg; bgEl.style.background = t.css || cssBg(t.bg); bgEl.classList.toggle('aurora', !!t.aur);
+  panel.querySelectorAll('[data-bg]').forEach((b) => b.classList.remove('on'));
+  setPreset(t.preset, instant || RM);
+  gridOn = t.grid; ground.material.color.set(t.ground); grid.material.color.set(t.tint);
+  scene.fog = t.fog === null ? null : new THREE.Fog(t.fog, 16, 42);
+  $('themes').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.th === n));
+  sync(); applyToggles();
+}
+$('top').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lang) { lang = b.dataset.lang; try { localStorage.setItem('lg', lang); } catch (x) {} applyLang(); }
+  else if (b.dataset.th) setTheme(b.dataset.th);
+});
+
+// Звёзды для космической темы (обычный 2D-canvas, мерцание)
+const sc = $('stars'), sx = sc.getContext('2d'); let stars = [];
+function initStars() {
+  const w = sc.width = stage.clientWidth, h = sc.height = stage.clientHeight;
+  stars = Array.from({ length: Math.min(260, Math.round(w * h / 5500)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: Math.random() * 1.3 + .2, p: Math.random() * 6.28, s: .5 + Math.random() * 1.5 }));
+  drawStars(0);
+}
+function drawStars(t) {
+  sx.clearRect(0, 0, sc.width, sc.height);
+  for (const q of stars) { sx.globalAlpha = Math.max(.12, RM ? .8 : .45 + .55 * Math.sin(t * .001 * q.s + q.p)); sx.fillStyle = q.r > 1 ? '#cfd8ff' : '#fff'; sx.beginPath(); sx.arc(q.x, q.y, q.r, 0, 6.283); sx.fill(); }
+  sx.globalAlpha = 1;
+}
 
 // ---------- Кнопки на сцене ----------
 const bt = { rot: $('bRot'), move: $('bMove'), sh: $('bShadow'), grid: $('bGrid') };
@@ -306,11 +425,11 @@ $('bShot').onclick = () => {
 // ---------- Камера и управление ----------
 // Перетаскивание моделей: слушатель добавлен ДО OrbitControls и перехватывает событие, когда включён Move
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
-let drag = null, down = null;
+let drag = null, down = null, lastTap = null;
 function setPtr(e) { const r = cv.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, camera); }
 function pick(e) { setPtr(e); const h = ray.intersectObjects(G, true)[0]; if (!h) return -1; let o = h.object; while (o && !G.includes(o)) o = o.parent; return G.indexOf(o); }
 cv.addEventListener('pointerdown', (e) => {
-  down = { x: e.clientX, y: e.clientY };
+  panel.classList.remove('open'); down = { x: e.clientX, y: e.clientY };
   if (!moveMode || e.button !== 0) return;
   const i = pick(e); if (i < 0) return;
   e.stopImmediatePropagation(); setActive(i);
@@ -327,7 +446,7 @@ cv.addEventListener('pointermove', (e) => {
 });
 function up(e) {
   if (drag) { drag = null; sync(); }
-  else if (down && e.type === 'pointerup' && e.button === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) { const i = pick(e); if (i >= 0) setActive(i); }
+  else if (down && e.type === 'pointerup' && e.button === 0 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) { const i = pick(e); if (i >= 0) { setActive(i); const nw = performance.now(); if (lastTap && nw - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { focus(G[i]); lastTap = null; } else lastTap = { t: nw, x: e.clientX, y: e.clientY }; } }
   down = null;
 }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -338,20 +457,40 @@ controls.screenSpacePanning = true; controls.minDistance = 2; controls.maxDistan
 controls.maxPolarAngle = Math.PI / 2 - .05;
 controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+controls.zoomSpeed = 1.1; controls.rotateSpeed = .85; controls.panSpeed = .9;
 controls.addEventListener('start', () => (tw = null));
 
 function home() { const d = 10.5 * Math.max(1, 1.35 / camera.aspect) * Math.max(1, G.length / 3); return { p: new THREE.Vector3(0, d * .33, d), t: new THREE.Vector3(0, 1, 0) }; }
 function resetView() { const h = home(); tw = { k: 0, p0: camera.position.clone(), p1: h.p, t0: controls.target.clone(), t1: h.t }; }
+
+// Двойной клик / двойной тап по модели — плавно приблизить камеру к ней
+function focus(g) {
+  g.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(g.children[0]), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+  const d = Math.max(z.x, z.y, z.z) * 2.4 + 1, dir = camera.position.clone().sub(controls.target).normalize();
+  tw = { k: 0, p0: camera.position.clone(), p1: c.clone().add(dir.multiplyScalar(d)), t0: controls.target.clone(), t1: c };
+}
+// Горячие клавиши: Пробел — автовращение, R — сброс вида, S — тени, G — сетка, M — режим «Двигать», F — на весь экран, C — скриншот, ←/→ — выбор модели (Shift — переставить)
+addEventListener('keydown', (e) => {
+  if ((e.target.closest && e.target.closest('input,textarea')) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), id = { ' ': 'bRot', r: 'bView', s: 'bShadow', g: 'bGrid', m: 'bMove', f: 'bFull', c: 'bShot' }[k];
+  if (id) { e.preventDefault(); $(id).click(); }
+  else if (k === 'arrowleft' || k === 'arrowright') {
+    const d = k === 'arrowright' ? 1 : -1;
+    if (e.shiftKey) moveActive(d); else if (G.length) { setActive((A + d + G.length) % G.length); focus(G[A]); }
+  }
+});
+document.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) b.blur(); });
 function resetAll() {
-  setPreset('studio', RM); P.bgLight = T.bgLight = 1; setUI('bgLight', 1); selBG(3);
-  shadowsOn = true; gridOn = false; autoRot = false; moveMode = false; sync(); applyToggles();
+  P.bgLight = T.bgLight = 1; setUI('bgLight', 1); setTheme(theme);
+  shadowsOn = true; autoRot = false; moveMode = false; sync(); applyToggles();
   G.forEach((g) => { g.userData.s = 1; g.scale.setScalar(1); }); if (G[A]) setUI('scale', 1);
   resetView(); apply();
 }
 
 new ResizeObserver(() => {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); initStars();
 }).observe(stage);
 camera.aspect = stage.clientWidth / Math.max(1, stage.clientHeight);
 { const h = home(); camera.position.copy(h.p); controls.target.copy(h.t); controls.update(); }
@@ -423,17 +562,17 @@ async function addModel(buf, label) {
 const fileIn = $('fileIn');
 const readFile = (f, text) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); text ? r.readAsText(f) : r.readAsArrayBuffer(f); });
 async function addFile(f) {
-  toast('Добавляю: ' + f.name + '…', 8000); await pause(60);
+  toast(tr('tt_adding', { f: f.name }), 8000); await pause(60);
   try {
     let buf;
     if (/\.js$/i.test(f.name)) { // js-файл с Base64
       const m = (await readFile(f, true)).match(/=\s*["']([^"']+)["']/);
-      if (!m) throw new Error('в файле нет строки Base64');
+      if (!m) throw new Error(tr('tt_b64'));
       buf = await b64ToBuf(m[1]);
     } else buf = await readFile(f, false); // .glb / .gltf
     await addModel(buf, f.name.replace(/\.[^.]+$/, ''));
-    toast('Добавлено: ' + f.name);
-  } catch (e) { console.error(e); toast('Ошибка: ' + f.name + ' — ' + (e && e.message ? e.message : e), 5000); }
+    toast(tr('tt_added', { f: f.name }));
+  } catch (e) { console.error(e); toast(tr('tt_err', { f: f.name, m: e && e.message ? e.message : e }), 5000); }
 }
 fileIn.onchange = async () => { const fs = [...fileIn.files]; fileIn.value = ''; for (const f of fs) await addFile(f); };
 $('bAdd').onclick = () => fileIn.click();
@@ -443,7 +582,7 @@ $('bOrder').onclick = cycle;
 async function loadAll() {
   const errors = [];
   for (let i = 0; i < MODELS.length; i++) {
-    const cfg = MODELS[i]; ls.textContent = 'Модель ' + (i + 1) + ' из ' + MODELS.length + ' (' + cfg.file + ')';
+    const cfg = MODELS[i]; ls.textContent = tr('ld_status', { i: i + 1, n: MODELS.length, f: cfg.file });
     await pause(50);
     try { let data = await loadDataFile(cfg.file); const buf = await b64ToBuf(data); data = null; await addModel(buf, cfg.name || cfg.file); }
     catch (e) { console.error('❌ ' + cfg.file, e); errors.push(cfg.file + ': ' + (e && e.message ? e.message : e)); }
@@ -452,8 +591,8 @@ async function loadAll() {
   const hide = () => $('loading').classList.add('hide');
   if (errors.length) {
     document.querySelector('.spinner').style.display = 'none';
-    lt.textContent = G.length ? 'Загружено ' + G.length + ' из ' + MODELS.length : 'Модели не загружены';
-    ls.textContent = errors.join(' | ') + (G.length ? '' : ' — добавьте модели кнопкой «Add»');
+    lt.textContent = G.length ? tr('ld_partial', { g: G.length, n: MODELS.length }) : tr('ld_none');
+    ls.textContent = errors.join(' | ') + (G.length ? '' : tr('ld_add'));
     setTimeout(hide, G.length ? 4000 : 7000);
   } else hide();
 }
@@ -476,12 +615,13 @@ function frame(now) {
   }
   if (autoRot && G[A] && !drag) G[A].rotation.y += dt * .8;
   G.forEach((g) => { const u = g.userData; g.position.x += (u.tx - g.position.x) * mk; g.position.z += (u.tz - g.position.z) * mk; });
+  if (theme === 'space' && !RM) drawStars(now);
   controls.update();
   renderer.render(scene, camera);
 }
 
 setUI('scale', 1); KEYS.forEach((n) => setUI(n, P[n])); setUI('bgLight', 1);
-selBG(3); sync(); mark(); apply(); applyToggles();
+applyLang(); setTheme(theme, true); sync(); mark(); apply(); applyToggles();
 requestAnimationFrame(frame);
 loadAll();
 })();
